@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "JARVIS Voice";
+const APP_NAME = "JARVIS";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -11,7 +11,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      { name: "description", content: "Grok text-to-speech as the shared online voice for JARVIS. The mouth stays separate from the brain." },
+      { name: "description", content: "Play chess against Stockfish, then study, plan a business, set a vibe, or draft in the studio. The voice stays separate from the brain." },
       { name: "theme-color", content: "#101614" },
     ],
     links: [

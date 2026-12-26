@@ -1,0 +1,12 @@
+{
+  "name": "jarvis-modules",
+  "private": true,
+  "type": "module",
+  "description": "Independently testable JARVIS 0.4.0 modules. Chess uses chess.js (BSD-2-Clause) and Stockfish 19 Lite (GPL-3.0).",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
+  }
+}

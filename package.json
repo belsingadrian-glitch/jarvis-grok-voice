@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite dev --host 0.0.0.0 --port 8080",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:modules": "npm --prefix JARVIS-0.3.0/showcase/modules test"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.170.0",
@@ -18,7 +19,9 @@
     "react-dom": "^19.2.0",
     "tailwindcss": "^4.3.0",
     "@tailwindcss/vite": "^4.3.0",
-    "vite": "^8.3.7"
+    "vite": "^8.3.7",
+    "chess.js": "1.4.0",
+    "recharts": "^2.13.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
