@@ -87,7 +87,7 @@ function ChessRoom() {
   const job = useRef<Search | null>(null);
   const queued = useRef<Search | null>(null);
   const [stats, setStats] = useState<Stats>(emptyStats());
-  const [game, setGame] = useState<Game>(() => newGame({ stats: emptyStats() }));
+  const [game, setGame] = useState<Game>(() => newGame({ stats: emptyStats(), theme: "diagram" }));
   const [saved, setSaved] = useState<{ pgn: string; note: string }[]>([]);
   const [orientation, setOrientation] = useState<"w" | "b">("w");
   const [selected, setSelected] = useState<string | null>(null);
@@ -97,7 +97,7 @@ function ChessRoom() {
   const [banner, setBanner] = useState("");
   const [graph, setGraph] = useState<{ ply: number; cp: number; fen: string }[]>([]);
   const [viewFen, setViewFen] = useState<string | null>(null);
-  const [pieceStyle, setPieceStyle] = useState<"solid" | "ring">("solid");
+  const [pieceStyle, setPieceStyle] = useState<"diagram" | "ink">("diagram");
   const [thinking, setThinking] = useState(false);
   const [analysis, setAnalysis] = useState("Stockfish has not searched yet.");
 
@@ -265,12 +265,15 @@ function ChessRoom() {
             <span>{thinking ? "Stockfish is thinking" : game.status}</span>
             <span>{formatMs(game.clock.white)}</span>
           </div>
-          <div className="grid aspect-square w-full grid-cols-8 overflow-hidden rounded-card border border-line" role="grid" aria-label="Chessboard">
+          <div className={`grid aspect-square w-full grid-cols-8 overflow-hidden ${theme.id === "diagram" ? "border border-[#6d4c33]" : "rounded-card border border-line"}`} role="grid" aria-label="Chessboard">
             {ranks.flatMap((rank) => [...files].map((file) => {
               const sq = `${file}${rank}`;
               const piece = pieces.get(sq) ?? null;
               const dark = (FILES.indexOf(file) + rank) % 2 === 1;
-              const last = game.last && (game.last.from === sq || game.last.to === sq);
+              const last = !viewFen && game.last && (game.last.from === sq || game.last.to === sq);
+              const edgeFile = orientation === "w" ? file === "h" : file === "a";
+              const edgeRank = orientation === "w" ? rank === 1 : rank === 8;
+              const mark = dark ? theme.light : theme.dark;
               return (
                 <button
                   key={sq}
@@ -291,10 +294,13 @@ function ChessRoom() {
                     setSelected(game.legal.some((move: Move) => move.from === sq) ? sq : null);
                   }}
                   className="relative flex aspect-square items-center justify-center"
-                  style={{ background: dark ? theme.dark : theme.light, outline: selected === sq || last ? `2px solid ${theme.accent}` : undefined }}
+                  style={{ background: dark ? theme.dark : theme.light, boxShadow: selected === sq ? "inset 0 0 0 3px #6d4c33" : undefined }}
                 >
-                  {piece ? <Piece code={piece} ink={theme.ink} accent={theme.accent} ring={pieceStyle === "ring"} /> : null}
-                  {targets.has(sq) ? <span className="absolute size-3 rounded-full" style={{ background: theme.accent }} /> : null}
+                  {last ? <span className="pointer-events-none absolute inset-0 bg-black/10" /> : null}
+                  {piece ? pieceStyle === "diagram" ? <DiagramPiece code={piece} /> : <Piece code={piece} ink={theme.ink} accent={theme.accent} /> : null}
+                  {targets.has(sq) ? <span className="absolute size-3 rounded-full bg-black/25" /> : null}
+                  {edgeRank ? <span className="pointer-events-none absolute bottom-0.5 left-1 text-[10px] font-semibold leading-none" style={{ color: mark }}>{file}</span> : null}
+                  {edgeFile ? <span className="pointer-events-none absolute top-0.5 right-1 text-[10px] font-semibold leading-none" style={{ color: mark }}>{rank}</span> : null}
                 </button>
               );
             }))}
@@ -354,7 +360,7 @@ function ChessRoom() {
           <button type="button" onClick={() => open(newGame({ control: game.control, personality: game.personality, theme: game.theme, human: game.human === "w" ? "b" : "w", stats }))} className="h-11 rounded-full border border-line px-4 text-sm text-fg">
             Play {game.human === "w" ? "Black" : "White"}
           </button>
-          <button type="button" onClick={() => setPieceStyle((style) => style === "solid" ? "ring" : "solid")} className="h-11 rounded-full border border-line px-4 text-sm text-fg">{pieceStyle === "solid" ? "Ring pieces" : "Solid pieces"}</button>
+          <button type="button" onClick={() => setPieceStyle((style) => style === "diagram" ? "ink" : "diagram")} className="h-11 rounded-full border border-line px-4 text-sm text-fg">{pieceStyle === "diagram" ? "Ink pieces" : "Diagram pieces"}</button>
           <button type="button" onClick={() => { setGame(resign(game)); setBanner("You resigned."); }} className="h-11 rounded-full border border-line px-4 text-sm text-fg">Resign</button>
         </div>
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); apply(voiceMove(game, saying, Date.now())); }}>
@@ -440,21 +446,25 @@ function squareLabel(sq: string, piece: string | null) {
   return `${sq} ${piece === piece.toUpperCase() ? "white" : "black"} ${names[piece.toLowerCase()] ?? "piece"}`;
 }
 
-function Piece({ code, ink, accent, ring }: { code: string; ink: string; accent: string; ring?: boolean }) {
+function Piece({ code, ink, accent }: { code: string; ink: string; accent: string }) {
   const fill = code === code.toUpperCase() ? ink : accent;
   const kind = code.toLowerCase();
-  const paint = ring ? "none" : fill;
-  const stroke = ring ? fill : "none";
   return (
     <svg viewBox="0 0 40 40" className="h-[68%] w-[68%]" aria-hidden>
-      {kind === "p" ? <circle cx="20" cy="22" r="8" fill={paint} stroke={stroke} strokeWidth="2" /> : null}
-      {kind === "r" ? <rect x="11" y="12" width="18" height="16" rx="1" fill={paint} stroke={stroke} strokeWidth="2" /> : null}
-      {kind === "n" ? <polygon points="20,8 33,31 8,31" fill={paint} stroke={stroke} strokeWidth="2" /> : null}
-      {kind === "b" ? <polygon points="20,7 33,20 20,33 7,20" fill={paint} stroke={stroke} strokeWidth="2" /> : null}
-      {kind === "q" ? <><circle cx="20" cy="23" r="8" fill={paint} stroke={stroke} strokeWidth="2" /><circle cx="20" cy="11" r="3.2" fill={paint} stroke={stroke} strokeWidth="2" /></> : null}
-      {kind === "k" ? <><rect x="16" y="8" width="8" height="24" fill={paint} stroke={stroke} strokeWidth="2" /><rect x="8" y="16" width="24" height="8" fill={paint} stroke={stroke} strokeWidth="2" /></> : null}
+      {kind === "p" ? <circle cx="20" cy="22" r="8" fill={fill} /> : null}
+      {kind === "r" ? <rect x="11" y="12" width="18" height="16" rx="1" fill={fill} /> : null}
+      {kind === "n" ? <polygon points="20,8 33,31 8,31" fill={fill} /> : null}
+      {kind === "b" ? <polygon points="20,7 33,20 20,33 7,20" fill={fill} /> : null}
+      {kind === "q" ? <><circle cx="20" cy="23" r="8" fill={fill} /><circle cx="20" cy="11" r="3.2" fill={fill} /></> : null}
+      {kind === "k" ? <><rect x="16" y="8" width="8" height="24" fill={fill} /><rect x="8" y="16" width="24" height="8" fill={fill} /></> : null}
     </svg>
   );
+}
+
+function DiagramPiece({ code }: { code: string }) {
+  const side = code === code.toUpperCase() ? "w" : "b";
+  const src = `/chess/${side}${code.toUpperCase()}.svg`;
+  return <img src={src} alt="" draggable={false} className="pointer-events-none h-[92%] w-[92%] select-none" />;
 }
 
 function StudyRoom() {

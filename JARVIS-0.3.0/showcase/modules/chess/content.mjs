@@ -17,6 +17,7 @@ export const PERSONALITIES = {
 };
 
 export const THEMES = {
+  diagram: { id: "diagram", name: "Diagram", light: "#f0d8b2", dark: "#b58963", ink: "#111111", accent: "#f4efe4" },
   night: { id: "night", name: "Night", light: "#24302a", dark: "#101614", ink: "#efe7d6", accent: "#c6a15b" },
   paper: { id: "paper", name: "Paper", light: "#efe7d6", dark: "#b3a894", ink: "#1a1408", accent: "#1a2420" },
   tide: { id: "tide", name: "Tide", light: "#1a3a40", dark: "#0e2428", ink: "#d7fff4", accent: "#78ffe2" },
