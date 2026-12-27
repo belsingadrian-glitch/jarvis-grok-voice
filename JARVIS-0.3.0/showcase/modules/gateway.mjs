@@ -13,6 +13,14 @@ import { evalSheet, exportText, fromTemplate, organizeTranscript, requestImage, 
 import { addTask, boardProgress, depend, emptyBoard, exportBoard, importBoard, moveTask } from "./mission/mission.mjs";
 import { addDocument, conceptMap, emptyLab, relate, searchLab } from "./knowledge/knowledge.mjs";
 import { cancelRun, dryRun, morningTemplate, studyTemplate } from "./automation/automation.mjs";
+import { acceptEngine, analysisFrames, restoreFrame } from "./chess/safety.mjs";
+import { showHint, startEquation, studentGuide, submitEquation } from "./study/guide.mjs";
+import { editScenario, emptyScenario, explainScenario } from "./business/scenario.mjs";
+import { applyProfile, particlePrefs, sendDevice } from "./vibe/devices.mjs";
+import { packOffice, validatePack } from "./studio/pack.mjs";
+import { addProjectNote, addProjectTask, createProject, emptyDesk } from "./mission/flow.mjs";
+import { addSource, answerFromNotes, emptyNotebook, publicQuiz, makeQuiz } from "./knowledge/notebook.mjs";
+import { dryRoutine, studySessionTemplate } from "./automation/routine.mjs";
 import { uiEvent } from "./contracts/ui.mjs";
 
 /**
@@ -30,7 +38,7 @@ export async function handleModule(state, message, deps = {}) {
   if (module === "studio") return { studio: await studio(state?.studio, message, deps) };
   if (module === "mission") return { mission: mission(state?.mission, message) };
   if (module === "knowledge") return { knowledge: knowledge(state?.knowledge, message) };
-  if (module === "automation") return { automation: automation(state?.automation, message) };
+  if (module === "automation") return { automation: await automation(state?.automation, message) };
   return { error: "Unknown module." };
 }
 
@@ -69,7 +77,12 @@ async function chess(game, message, ask) {
   if (message.op === "train-move") return { chess: game, training: answerTactics(message.session, message.san) };
   if (message.op === "analyze") {
     const thought = await ask({ fen: game.fen, personality: game.personality, control: game.control });
-    return { chess: game, analysis: describeAnalysis(game.fen, thought), event: uiEvent("chess", "chess.eval", { cp: thought.cp ?? null }) };
+    const fresh = acceptEngine(game.fen, message.replyFen ?? game.fen, thought.move);
+    return { chess: game, analysis: describeAnalysis(game.fen, thought), engine: fresh, event: uiEvent("chess", "chess.eval", { cp: thought.cp ?? null }) };
+  }
+  if (message.op === "frame") {
+    const frames = analysisFrames(message.fen ?? game.fen, message.sans ?? []);
+    return { chess: game, frame: restoreFrame(game, frames, message.ply ?? 0), event: uiEvent("chess", "chess.review", { analysis: true }) };
   }
   return { error: "Unknown chess op.", chess: game };
 }
@@ -96,6 +109,18 @@ function study(prev = {}, message) {
   if (message.op === "session-close") return { ...prev, session: closeStudy(prev.session, message.score, message.now), progress: progressReport([...(prev.finished ?? []), closeStudy(prev.session, message.score, message.now)]) };
   if (message.op === "exam-answer") return { ...prev, examResult: answerExam(prev.exam, message.choice) };
   if (message.op === "adapt-answer") return { ...prev, adaptiveResult: answerAdaptive(prev.adaptive, message.choice) };
+  if (message.op === "guide") {
+    const guide = startEquation(message.equation);
+    return { ...prev, guide, student: studentGuide(guide), event: uiEvent("study", "study.step", {}) };
+  }
+  if (message.op === "guide-hint") {
+    const guide = showHint(message.guide ?? prev.guide);
+    return { ...prev, guide, student: studentGuide(guide) };
+  }
+  if (message.op === "guide-answer") {
+    const marked = submitEquation(message.guide ?? prev.guide, message.text);
+    return { ...prev, guide: marked.state, student: studentGuide(marked.state), grade: { ok: marked.ok } };
+  }
   return { error: "Unknown study op." };
 }
 
@@ -111,6 +136,10 @@ function business(prev = {}, message) {
   if (message.op === "forecast") return { ...prev, forecast: projectCash(message), event: uiEvent("business", "business.series", {}) };
   if (message.op === "analytics") return { ...prev, analytics: analytics(message.orders ?? prev.sandbox?.orders ?? []) };
   if (message.op === "agent") return { ...prev, agent: runAgent(message.role, message) };
+  if (message.op === "scenario") {
+    const scenario = editScenario(message.scenario ?? prev.scenario ?? emptyScenario(), message.patch ?? {});
+    return { ...prev, scenario, report: explainScenario(scenario), event: uiEvent("business", "business.series", {}) };
+  }
   return { error: "Unknown business op." };
 }
 
@@ -128,6 +157,9 @@ function vibe(prev = { profiles: [], context: [] }, message) {
   }
   if (message.op === "rgb") return { ...prev, rgb: rgbAdapter(message.adapter, message.spec) };
   if (message.op === "tone") return { ...prev, tone: toneFor(message.text) };
+  if (message.op === "profile") return { ...prev, profile: applyProfile(message.profile ?? {}, message.host ?? {}) };
+  if (message.op === "device") return { ...prev, device: sendDevice(message.adapter, message.spec ?? {}, message.host ?? {}) };
+  if (message.op === "particles") return { ...prev, particles: particlePrefs(message.id ?? "focus", message.prefs ?? {}) };
   return { error: "Unknown vibe op." };
 }
 
@@ -142,6 +174,10 @@ async function studio(prev = {}, message, deps) {
   }
   if (message.op === "transcript") return { ...prev, transcript: organizeTranscript(message.text) };
   if (message.op === "image") return { ...prev, image: await requestImage(message.prompt, deps) };
+  if (message.op === "office") {
+    const file = packOffice(message.format ?? "docx", { title: message.title, body: message.body, rows: message.rows });
+    return { ...prev, file, check: validatePack(file), event: uiEvent("studio", "studio.export", {}) };
+  }
   return { error: "Unknown studio op." };
 }
 
@@ -155,7 +191,12 @@ function mission(prev, message) {
     return { board: linked.board, depend: linked, progress: boardProgress(linked.board), event: uiEvent("mission", "mission.board", {}) };
   } else if (message.op === "export") return { board, json: exportBoard(board) };
   else if (message.op === "import") board = importBoard(message.json);
-  else return { error: "Unknown mission op.", board };
+  else if (message.op === "project") {
+    const desk = createProject(prev?.desk ?? emptyDesk(), message.name);
+    const noted = message.note ? addProjectNote(desk.desk, desk.project.id, message.note) : desk;
+    const tasked = message.title ? addProjectTask(noted.desk ?? desk.desk, (noted.project ?? desk.project).id, message.title) : noted;
+    return { board, desk: tasked.desk ?? desk.desk, event: uiEvent("mission", "mission.board", {}) };
+  } else return { error: "Unknown mission op.", board };
   return { board, progress: boardProgress(board), event: uiEvent("mission", "mission.board", {}) };
 }
 
@@ -166,11 +207,18 @@ function knowledge(prev, message) {
   else if (message.op === "search") return { lab, hits: searchLab(lab, message.query) };
   else if (message.op === "relate") lab = relate(lab, message.from, message.to, message.label);
   else if (message.op === "map") return { lab, map: conceptMap(lab), event: uiEvent("knowledge", "knowledge.map", {}) };
-  else return { error: "Unknown knowledge op.", lab };
+  else if (message.op === "ask") {
+    const book = message.book ?? prev?.book ?? addSource(emptyNotebook(), { title: message.title ?? "Note", body: message.body ?? "", source: "pasted" }).book;
+    return { lab, book, answer: answerFromNotes(book, message.query ?? ""), event: uiEvent("knowledge", "knowledge.map", {}) };
+  } else if (message.op === "quiz") {
+    const book = message.book ?? prev?.book;
+    const quiz = book ? makeQuiz(book, message.sourceIds ?? book.sources.map((item) => item.id)) : null;
+    return { lab, book, quiz: quiz ? publicQuiz(quiz) : null };
+  } else return { error: "Unknown knowledge op.", lab };
   return { lab, map: conceptMap(lab) };
 }
 
-function automation(prev, message) {
+async function automation(prev, message) {
   const workflow = prev ?? morningTemplate();
   if (message.op === "template") return { workflow: message.id === "study" ? studyTemplate() : morningTemplate() };
   if (message.op === "dry-run") {
@@ -178,5 +226,10 @@ function automation(prev, message) {
     return { workflow: result.workflow ?? workflow, run: result, event: uiEvent("automation", "automation.step", {}) };
   }
   if (message.op === "cancel") return { workflow, run: cancelRun(message.run ?? { steps: [] }) };
+  if (message.op === "routine") {
+    const routine = studySessionTemplate();
+    const run = await dryRoutine(routine, message.input ?? {});
+    return { workflow, routine, run, event: uiEvent("automation", "automation.step", { simulated: true }) };
+  }
   return { error: "Unknown automation op.", workflow };
 }

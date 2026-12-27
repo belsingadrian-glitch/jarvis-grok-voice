@@ -127,3 +127,12 @@ Extended `showcase/modules` again. The 0.3.0 app, voice route, credentials and u
 - `contracts/ui.mjs`, `UI_CONTRACT.md` and `FEATURES.md` are the shell contract and the completion report. `INTEGRATION.md` lists the new ops.
 
 Tests: `cd showcase/modules && node --test test/*.test.mjs`. Fifteen tests passed in this session, including the real Stockfish reply to 1.e4. Not verified: a Windows HUD, the installer, a signed update, a live charge, a physical RGB device, a media player, or an image provider.
+
+## Modules — 0.5.0 feature pass
+
+The named 0.4.0 source zip was not in this workspace. New files were added beside the donor modules. Voice, credentials, the updater and the panel shell were not edited. Details are in `GROK_HANDOFF.md`.
+
+Mission projects persist, reject cycles, and refuse to mark an agent as run without a job id. Knowledge search returns a passage or says evidence is missing. Automation dry-runs report zero external actions, and the sidecar ignores a page approval flag. Study hides the answer to `7 − 3x = 19` until submit. Studio writes real DOCX, PPTX, XLSX and PDF containers. Business checkout stays disabled.
+
+`node --test test/apps05.test.mjs test/expand.test.mjs test/modules.test.mjs` passed 24 tests after the sidecar case. The Stockfish engine test was not re-run. No Windows install, lamp, or live model call was made.
+

@@ -14,7 +14,7 @@ Swedish is sent as `auto`. The default JARVIS voice is `leo`.
 
 Drop-in source for Codex. It does not rebuild the desktop app.
 
-- `JARVIS-0.3.0/showcase/modules/` — chess, study, business, vibe, studio, and the later rooms. `gateway.mjs` is the single `handleModule` entry.
+- `JARVIS-0.3.0/showcase/modules/` — chess, study, business, vibe, studio, and the later rooms. `gateway.mjs` is the single `handleModule` entry. The 0.5.0 pass adds Mission, Knowledge, and Automation workflows. See `JARVIS-0.3.0/GROK_HANDOFF.md`.
 - `JARVIS-0.3.0/showcase/modules/INTEGRATION.md` — how to mount one Modules pane without touching speaking, listening, secrets, or the updater.
 - `JARVIS-0.3.0/showcase/panel/modules.js` — the pane hook.
 - `JARVIS-0.3.0/DEVELOPMENT_PROGRESS.md` — what was verified and what was not.

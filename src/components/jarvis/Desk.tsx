@@ -95,7 +95,8 @@ function ChessRoom() {
   const [saying, setSaying] = useState("knight f3");
   const [pgnText, setPgnText] = useState("");
   const [banner, setBanner] = useState("");
-  const [graph, setGraph] = useState<{ ply: number; cp: number }[]>([]);
+  const [graph, setGraph] = useState<{ ply: number; cp: number; fen: string }[]>([]);
+  const [viewFen, setViewFen] = useState<string | null>(null);
   const [pieceStyle, setPieceStyle] = useState<"solid" | "ring">("solid");
   const [thinking, setThinking] = useState(false);
   const [analysis, setAnalysis] = useState("Stockfish has not searched yet.");
@@ -162,7 +163,7 @@ function ChessRoom() {
       const whiteCp = side === "w" ? thought.cp : thought.cp == null ? null : -thought.cp;
       const whiteMate = side === "w" ? thought.mate : thought.mate == null ? null : -thought.mate;
       setAnalysis(whiteMate != null ? `Mate in ${Math.abs(whiteMate)} for ${whiteMate > 0 ? "White" : "Black"}.` : `Eval ${whiteCp ?? 0} for White.`);
-      if (typeof whiteCp === "number") setGraph((points) => [...points, { ply: points.length + 1, cp: whiteCp }].slice(-30));
+      if (typeof whiteCp === "number") setGraph((points) => [...points, { ply: points.length + 1, cp: whiteCp, fen }].slice(-30));
       setGame((current: Game) => {
         if (current.fen !== fen || current.over) return current;
         return engineReply(current, thought.move, thought, Date.now()).state;
@@ -232,6 +233,7 @@ function ChessRoom() {
     setPromo(null);
     setBanner(next.note || "");
     setGraph([]);
+    setViewFen(null);
   }
 
   function apply(result: { ok: boolean; error?: string; state: Game }) {
@@ -249,9 +251,9 @@ function ChessRoom() {
   const theme = THEMES[game.theme as keyof typeof THEMES] ?? THEMES.night;
   const ranks = orientation === "w" ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
   const files = orientation === "w" ? FILES : [...FILES].reverse().join("");
-  const pieces = fenPieces(game.fen);
-  const targets = new Set(game.legal.filter((move: Move) => move.from === selected).map((move: Move) => move.to));
-  const locked = game.over || (game.mode === "game" && game.turn !== game.human);
+  const pieces = fenPieces(viewFen ?? game.fen);
+  const targets = new Set(viewFen ? [] : game.legal.filter((move: Move) => move.from === selected).map((move: Move) => move.to));
+  const locked = Boolean(viewFen) || game.over || (game.mode === "game" && game.turn !== game.human);
 
   return (
     <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(16rem,1fr)]">
@@ -309,7 +311,7 @@ function ChessRoom() {
         </div>
       </div>
       <div className="flex flex-col gap-4">
-        <p className="min-h-6 text-sm leading-relaxed text-fg" role="status">{banner || analysis}</p>
+        <p className="min-h-6 text-sm leading-relaxed text-fg" role="status">{viewFen ? "Analysis only. The saved game was not changed." : banner || analysis}</p>
         <p className="text-sm text-muted">Book · {exploreOpenings(sansFromPgn(game.pgn)).title}</p>
         {graph.length > 1 ? (
           <div className="h-24">
@@ -318,6 +320,16 @@ function ChessRoom() {
                 <Line type="monotone" dataKey="cp" stroke="var(--color-accent)" dot={false} />
               </LineChart>
             </ResponsiveContainer>
+          </div>
+        ) : null}
+        {graph.length ? (
+          <div className="flex flex-wrap gap-2">
+            {graph.map((point) => (
+              <button key={point.ply} type="button" onClick={() => setViewFen(point.fen)} className="h-10 rounded-lg border border-line px-2 text-xs text-fg">
+                Ply {point.ply}
+              </button>
+            ))}
+            {viewFen ? <button type="button" onClick={() => setViewFen(null)} className="h-10 rounded-lg bg-accent px-3 text-xs font-medium text-accent-ink">Back to game</button> : null}
           </div>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
