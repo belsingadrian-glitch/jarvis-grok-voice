@@ -1,5 +1,6 @@
 // @ts-nocheck
 /** Time controls, personalities, themes, openings and original puzzles. */
+import { botById } from "./bots.mjs";
 
 export const CONTROLS = {
   bullet: { id: "bullet", label: "Bullet", initial: 60_000, increment: 0 },
@@ -85,7 +86,8 @@ export function goCommand(controlId) {
 }
 
 export function optionCommands(personality) {
-  const p = personalityById(personality?.id ?? personality);
+  const bot = typeof personality === "string" ? botById(personality) : null;
+  const p = bot ?? personalityById(personality?.id ?? personality);
   const lines = [`setoption name MultiPV value ${p.multipv}`];
   if (p.limit && p.elo) {
     lines.push("setoption name UCI_LimitStrength value true", `setoption name UCI_Elo value ${p.elo}`);

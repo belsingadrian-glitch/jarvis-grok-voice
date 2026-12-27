@@ -40,6 +40,7 @@ export function VoicePanel({ desk }: { desk: VoiceDesk }) {
     if (busy) return;
     setBusy(true);
     setTone("ok");
+    window.dispatchEvent(new CustomEvent("jarvis-speech", { detail: { active: true } }));
     try {
       if (offline || brain === "ollama") {
         setSpoken(text.trim());
@@ -71,6 +72,7 @@ export function VoicePanel({ desk }: { desk: VoiceDesk }) {
       setTone("warn");
       setStatus(error instanceof Error ? error.message : "The voice could not speak.");
     } finally {
+      window.dispatchEvent(new CustomEvent("jarvis-speech", { detail: { active: false } }));
       setBusy(false);
     }
   }
